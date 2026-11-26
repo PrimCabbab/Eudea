@@ -1,0 +1,91 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { videos } from '../data/videos.js';
+// EDIT THE STORY HERE. art: file in /public/art, e.g. '/art/scene1.png' ('' shows the placeholder).
+// ok:true = the right choice. fail = message shown on the wrong-choice screen; topic picks the 3 recommended videos.
+const scenes = [
+  { title: 'Scene 1: Introduction', art: '/art/phone.jpeg', alt: 'Maya sits in an armchair with her phone while her friend Lina stands close by, anxious.',
+    context: "Maya and Lina are best friends. Last week Lina sent Maya a private message about who she likes. Maya screenshotted it and sent it to the group chat as a joke. Now Lina has seen it, and she's standing over Maya's chair, upset.",
+    question: "Lina asks: \"Did you share my message?\" What does Maya say?",
+    choices: [
+      { t: "No, it wasn't me", ok: false, fail: 'Lying feels like a way out, but group chats keep a record and the truth usually comes out. It makes trust harder to win back.', topic: 'Cyberbullying' },
+      { t: "Yes, I did. I'm sorry", ok: true },
+      { t: "It's just a message, you're overreacting", ok: false, fail: "Brushing it off tells Lina her feelings don't matter. A private message is private, even when it seems funny.", topic: 'Privacy' } ] },
+  { title: 'Scene 2', art: '/art/arguing.jpeg', alt: 'Maya and Lina point at each other and shout.',
+    context: 'Lina is hurt and starts to shout. Maya feels attacked. Her face goes hot and she wants to shout right back.',
+    question: 'What does Maya do next?',
+    choices: [
+      { t: 'Shout back and list everything Lina has done wrong', ok: false, fail: 'Shouting back turns it into a fight where neither of you is listening.', topic: 'Online kindness' },
+      { t: 'Storm off and vent about Lina in a public post', ok: false, fail: "Posting about someone while you're angry can't be undone, and screenshots spread fast. It hurts her more and can get you in trouble too.", topic: 'Cyberbullying' },
+      { t: 'Take a breath and let Lina finish', ok: true } ] },
+  { title: 'Scene 3', art: '/art/standoff.jpeg', alt: 'Maya shrugs defensively while Lina stands with her arms crossed.',
+    context: "Lina has said how she feels. Maya shrugs, still defensive, and Lina crosses her arms. The screenshot is still in the group chat and people keep reacting to it.",
+    question: 'What does Maya do about the screenshot?',
+    choices: [
+      { t: "Leave it, it's already out there", ok: false, fail: "Leaving it up keeps the hurt going. Deleting it and asking others to do the same still makes a difference.", topic: 'Privacy' },
+      { t: 'Delete it and ask the group to delete it and stop sharing', ok: true },
+      { t: 'Post "jk" under it so it looks like a joke', ok: false, fail: "Calling it a joke afterwards doesn't undo it. The message is still there and Lina is still hurt.", topic: 'Online kindness' } ] },
+  { title: 'Scene 4', art: '/art/phone.jpeg', alt: 'Maya on her phone in the armchair while Lina waits, anxious.',
+    context: "The screenshot has already been forwarded to people outside the group chat. Lina is anxious, and Maya is back on her phone, unsure how to stop it spreading.",
+    question: "What's the best next step?",
+    choices: [
+      { t: 'Wait and hope it dies down', ok: false, fail: 'Waiting gives it more time to spread. Acting early makes a big difference.', topic: 'Cyberbullying' },
+      { t: 'Report it on the app and tell a trusted adult, together with Lina', ok: true },
+      { t: 'Post a long public apology that names Lina', ok: false, fail: "A public apology puts Lina's name and private feelings back in the spotlight. Say sorry to her directly.", topic: 'Privacy' } ] },
+  { title: 'Scene 5: Ending', art: '/art/together.jpeg', alt: 'Maya and Lina stand side by side, Maya with an arm around Lina.', ending: true,
+    context: 'Maya said sorry, listened, deleted the screenshot and got help to stop it spreading. Lina is still a little unsure, but she lets Maya put an arm around her. Trust takes time, and it starts with honest choices.', question: '', choices: [] },
+];
+---
+<Layout title="Digital story" bodyClass="story-body">
+  <main class="story">
+    <div class="story-art" id="art"></div>
+    <div class="story-panel">
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <div class="ctx" id="ctx" aria-live="polite"></div>
+      <div class="q" id="q"></div>
+      <div id="choices" style="display:grid;gap:.8rem"></div>
+    </div>
+  </main>
+
+  <div class="fail" id="fail" role="alertdialog" aria-labelledby="fail-t">
+    <div class="fail-box">
+      <h2 id="fail-t">You picked the wrong choice</h2>
+      <p id="fail-msg"></p>
+      <h3 style="margin-top:1.5rem">Recommended videos</h3>
+      <div class="rec" id="rec"></div>
+      <button class="btn" id="retry">Try again</button>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ scenes, videos }}>
+    var i = 0;
+    var $ = function (id) { return document.getElementById(id); };
+    function render() {
+      var s = scenes[i];
+      $('art').innerHTML = s.art ? '<img src="' + s.art + '" alt="' + (s.alt || '') + '">' : '<div class="art-ph">Art here<br><small>' + s.title + '</small></div>';
+      $('progress').innerHTML = scenes.map(function (_, n) { return '<span class="' + (n <= i ? 'on' : '') + '"></span>'; }).join('');
+      $('ctx').innerHTML = '<small>' + s.title + '</small><p>' + s.context + '</p>';
+      $('q').textContent = s.ending ? 'The end' : s.question;
+      $('choices').innerHTML = '';
+      if (s.ending) {
+        var a = document.createElement('a'); a.className = 'btn'; a.href = '/videos'; a.textContent = 'Watch recommended videos'; a.style.textAlign = 'center';
+        var b = document.createElement('button'); b.className = 'choice'; b.textContent = 'Play again';
+        b.onclick = function () { i = 0; render(); };
+        $('choices').append(a, b); return;
+      }
+      s.choices.forEach(function (c) {
+        var b = document.createElement('button'); b.className = 'choice'; b.textContent = c.t;
+        b.onclick = function () { if (c.ok) { i++; render(); } else fail(c); };
+        $('choices').append(b);
+      });
+    }
+    function fail(c) {
+      $('fail-msg').textContent = c.fail;
+      var rec = videos.filter(function (v) { return v.topic === c.topic; }).concat(videos.filter(function (v) { return v.topic !== c.topic; })).slice(0, 3);
+      $('rec').innerHTML = rec.map(function (v) { return '<a href="' + v.url + '"><div class="thumb">▶</div><small>' + v.title + '</small></a>'; }).join('');
+      $('fail').classList.add('show'); $('retry').focus();
+    }
+    $('retry').onclick = function () { $('fail').classList.remove('show'); };
+    render();
+  </script>
+</Layout>
